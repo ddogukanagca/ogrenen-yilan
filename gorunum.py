@@ -27,12 +27,25 @@ class Yazi:
     def __init__(self):
         self.fontlar = {}
 
-    def yaz(self, ekran, metin, konum, boy=16, kalin=False, renk=ayarlar.YAZI_RENGI):
+    def font(self, boy, kalin=False):
         anahtar = (boy, kalin)
         if anahtar not in self.fontlar:
             dosya = ayarlar.YAZI_KALIN if kalin else ayarlar.YAZI_NORMAL
             self.fontlar[anahtar] = pygame.font.Font(dosya, boy)
-        ekran.blit(self.fontlar[anahtar].render(metin, True, renk), konum)
+        return self.fontlar[anahtar]
+
+    def yaz(self, ekran, metin, konum, boy=16, kalin=False, renk=ayarlar.YAZI_RENGI):
+        ekran.blit(self.font(boy, kalin).render(metin, True, renk), konum)
+
+    def yaz_sag(self, ekran, metin, sag_x, y, boy=16, kalin=False, renk=ayarlar.YAZI_RENGI):
+        """Yazının SAĞ kenarı sag_x'e gelecek biçimde yazar."""
+        yuzey = self.font(boy, kalin).render(metin, True, renk)
+        ekran.blit(yuzey, (sag_x - yuzey.get_width(), y))
+
+    def yaz_orta(self, ekran, metin, orta_x, y, boy=16, kalin=False, renk=ayarlar.YAZI_RENGI):
+        """Yazıyı orta_x etrafında ortalayarak yazar."""
+        yuzey = self.font(boy, kalin).render(metin, True, renk)
+        ekran.blit(yuzey, (orta_x - yuzey.get_width() // 2, y))
 
 
 def akici_noktalar(onceki, simdi, alpha):

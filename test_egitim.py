@@ -1,9 +1,9 @@
 import random
 import unittest
 
-from oyun import NORMAL, YEM_YEDI, CARPTI, SOL, DUZ, SAG
+from oyun import Oyun, NORMAL, YEM_YEDI, CARPTI, SOL, DUZ, SAG
 from qtablo import QTablo
-from egitim import (odul_hesapla, eylem_sec, bolum_oyna, egit, ortalamalar,
+from egitim import (odul_hesapla, eylem_sec, bolum_oyna, egit, ortalamalar, ogrenme_adimi,
                     ODUL_YEM, ODUL_CARPMA, ODUL_NORMAL)
 
 DURUM = [0] * 11
@@ -67,6 +67,26 @@ class CokBolumTesti(unittest.TestCase):
         ilk = sum(skorlar[:100]) / 100
         son = sum(skorlar[-100:]) / 100
         self.assertGreater(son, ilk + 5)
+
+
+class OgrenmeAdimiTesti(unittest.TestCase):
+    def test_ozel_odul_tabloya_islenir(self):
+        # Yem hemen önünde: düz giderse yer. Yem ödülü 30 ise hücre 0.1*30 = 3.0 olur.
+        for tohum in range(50):                # düz seçilene kadar farklı zarlarla dene
+            oyun = Oyun(tohum=1)
+            oyun.yem = (oyun.govde[0][0] + 1, oyun.govde[0][1])
+            tablo = QTablo(tohum=1)
+            durum = oyun.gorus()
+            eylem, sonuc = ogrenme_adimi(tablo, oyun, 1.0, random.Random(tohum),
+                                         yem_odulu=30, carpma_odulu=-5)
+            if sonuc == YEM_YEDI:
+                self.assertAlmostEqual(tablo.satir(durum)[eylem], 3.0)
+                return
+        self.fail("Hiçbir denemede yem yenmedi")
+
+    def test_ozel_odul_hesabi(self):
+        self.assertEqual(odul_hesapla(YEM_YEDI, yem=25), 25)
+        self.assertEqual(odul_hesapla(CARPTI, carpma=-3), -3)
 
 
 if __name__ == "__main__":

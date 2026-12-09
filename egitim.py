@@ -13,12 +13,13 @@ ODUL_NORMAL = 0      # başka bir şey olmadı
 EN_FAZLA_ADIM = 1000   # bir bölümde bu kadar adımdan sonra durdur (sonsuz daireye karşı)
 
 
-def odul_hesapla(sonuc):
-    """adim()'ın sonucunu (NORMAL / YEM_YEDI / CARPTI) ödüle çevirir."""
+def odul_hesapla(sonuc, yem=ODUL_YEM, carpma=ODUL_CARPMA):
+    """adim()'ın sonucunu (NORMAL / YEM_YEDI / CARPTI) ödüle çevirir.
+    yem ve carpma ayarlanabilir (ekrandaki kaydırıcılar bunları değiştirir)."""
     if sonuc == YEM_YEDI:
-        return ODUL_YEM
+        return yem
     if sonuc == CARPTI:
-        return ODUL_CARPMA
+        return carpma
     return ODUL_NORMAL
 
 
@@ -29,16 +30,23 @@ def eylem_sec(tablo, durum, epsilon, rastgele):
     return tablo.en_iyi_eylem(durum)
 
 
+def ogrenme_adimi(tablo, oyun, epsilon, rastgele, yem_odulu=ODUL_YEM, carpma_odulu=ODUL_CARPMA):
+    """Tek adım: bak, seç, hamle yap, ödülü al, tabloyu güncelle. (eylem, sonuc) döner.
+    Ekrandaki canlı eğitim bunu her adımda çağırır."""
+    durum = oyun.gorus()
+    eylem = eylem_sec(tablo, durum, epsilon, rastgele)
+    sonuc = oyun.hamle(eylem)
+    odul = odul_hesapla(sonuc, yem_odulu, carpma_odulu)
+    tablo.ogren(durum, eylem, odul, oyun.gorus(), oyun.bitti)
+    return eylem, sonuc
+
+
 def bolum_oyna(tablo, epsilon, rastgele, tohum=None, en_fazla_adim=EN_FAZLA_ADIM):
     """Bir oyun baştan sona oynanır, her adımda tablo öğrenir. (skor, adım sayısı) döner."""
     oyun = Oyun(tohum=tohum)
     adim_sayisi = 0
     while not oyun.bitti and adim_sayisi < en_fazla_adim:
-        durum = oyun.gorus()
-        eylem = eylem_sec(tablo, durum, epsilon, rastgele)
-        sonuc = oyun.hamle(eylem)
-        odul = odul_hesapla(sonuc)
-        tablo.ogren(durum, eylem, odul, oyun.gorus(), oyun.bitti)
+        ogrenme_adimi(tablo, oyun, epsilon, rastgele)
         adim_sayisi += 1
     return oyun.skor, adim_sayisi
 

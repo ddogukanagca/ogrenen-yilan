@@ -4,7 +4,7 @@ import os
 
 # Pencere
 PENCERE_GENISLIK = 900
-PENCERE_YUKSEKLIK = 700
+PENCERE_YUKSEKLIK = 730
 BASLIK = "Öğrenen Yılan"
 KARE_HIZI = 60                    # saniyede kaç kez çizilsin
 
@@ -38,3 +38,37 @@ YAZI_SOLUK = (0x9E, 0xA2, 0xB3)       # #9EA2B3
 
 # Oyun hızı
 ADIM_SURESI_MS = 150                  # yılan kaç milisaniyede bir kare ilerlesin
+
+# Yapay zekanın kaydedilmiş beyni (egit_calistir.py üretir)
+BEYIN_DOSYASI = "yilan_beyni.json"
+
+# Hız (adım/saniye). Kaydırıcı 2 ile 2000 arasında, + / - tuşları da değiştirir.
+HIZ_EN_AZ = 2
+HIZ_EN_COK = 2000
+HIZ_CARPAN = 1.25                     # + / - tuşu hızı bu kadar katlar
+ELLE_EN_COK_HIZ = 15                  # sen oynarken hız bunu geçmez
+
+# Eğitim varsayılanları
+EPSILON_ALT_SINIR = 0.01
+EPSILON_CARPAN = 0.995                # her eğitim oyunundan sonra rastgele deneme bu kadar azalır
+
+# Yerleşim (pencere 900 x 730)
+KART_RENGI = (0x25, 0x28, 0x33)       # #252833
+CIZGI_RENGI = (0x2E, 0x32, 0x42)      # #2E3242
+PANEL_X = 470                         # canlı beyin: arenanın sağı, aynı yükseklik
+PANEL_Y = 100
+PANEL_GENISLIK = 400
+PANEL_YUKSEKLIK = 400
+ALT_Y = 516                           # grafik ve ayarlar satırı
+ALT_YUKSEKLIK = 110
+GRAFIK_X = 30
+GRAFIK_GENISLIK = 190
+AYAR_X = 240
+AYAR_GENISLIK = 630
+DUGME_Y = 640
+DUGME_YUKSEKLIK = 42
+IPUCU_Y = 700
+
+# Canlı beyin renkleri
+GIRIS_YANIK = (0xB5, 0xAC, 0xEA)      # #B5ACEA yanan giriş
+SOLUK_NOKTA = (0x3A, 0x3E, 0x4D)      # sönük giriş ve çıkış
