@@ -19,14 +19,25 @@ from girdi import TUS_YONU, YonKuyrugu
 from gorunum import Goleti, Yazi, YilanCizici, akici_noktalar, elma_ciz
 from grafik import grafik_ciz
 from istatistik import Istatistik
-from kayit import kaydet, yukle
+from dqn import DQNAjan
+from kayit import ag_kaydet, ag_yukle, kaydet, yukle
 from oyun import Oyun
 from panel import kart_ciz, ust_serit_ciz
 from qtablo import QTablo
 
 
-def beyin_yolu():
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), ayarlar.BEYIN_DOSYASI)
+def beyin_yolu(tur="tablo"):
+    dosya = ayarlar.AG_DOSYASI if tur == "ag" else ayarlar.BEYIN_DOSYASI
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), dosya)
+
+
+def beyin_kur(tur):
+    """Kayıt dosyası varsa ondan, yoksa boş bir beyin kurar."""
+    yol = beyin_yolu(tur)
+    var = os.path.exists(yol)
+    if tur == "ag":
+        return ag_yukle(yol) if var else DQNAjan()
+    return yukle(yol) if var else QTablo()
 
 
 class Uygulama:
@@ -40,12 +51,12 @@ class Uygulama:
         self.cizici = YilanCizici()
         self.yazi = Yazi()
         self.kuyruk = YonKuyrugu()
-        self.istatistik = Istatistik()
+        self.istatistikler = {"tablo": Istatistik(), "ag": Istatistik()}   # her beynin kendi skorları
         self.rastgele = random.Random()
         self.ipucu = IpucuYoneticisi()
 
-        yol = beyin_yolu()
-        self.beyin = yukle(yol) if os.path.exists(yol) else QTablo()
+        self.beyinler = {"tablo": beyin_kur("tablo"), "ag": beyin_kur("ag")}
+        self.beyin_turu = "tablo"      # ekranda hangi beyin çalışıyor: "tablo" ya da "ag"
 
         self.mod = "yz"
         self.bekliyor = False          # elle modda ilk tuşu bekliyor mu?
@@ -55,6 +66,19 @@ class Uygulama:
         self.mesaj = ("", 0)           # (yazı, bitiş zamanı) kısa süre görünen bilgi
         self.yeni_oyun()
         self.arayuz_kur()
+
+    @property
+    def beyin(self):
+        return self.beyinler[self.beyin_turu]
+
+    @property
+    def istatistik(self):
+        return self.istatistikler[self.beyin_turu]
+
+    def beyin_sec(self, tur):
+        if tur != self.beyin_turu:
+            self.beyin_turu = tur
+            self.mod_degistir("yz" if self.mod == "egit" else self.mod)   # eğitim durur, oyun baştan
 
     # ---------- kurulum ----------
     def arayuz_kur(self):
@@ -79,6 +103,9 @@ class Uygulama:
         def kutu(i):
             return (30 + i * (gen + 12), ayarlar.DUGME_Y, gen, ayarlar.DUGME_YUKSEKLIK)
 
+        px = ayarlar.PANEL_X + ayarlar.PANEL_GENISLIK
+        self.tablo_d = Dugme((px - 168, ayarlar.PANEL_Y + 10, 72, 26), "Tablo", boy=13, ust=4)
+        self.ag_d = Dugme((px - 90, ayarlar.PANEL_Y + 10, 72, 26), "Ağ", boy=13, ust=4)
         self.egit_d = Dugme(kutu(0), "Eğit", birincil=True)
         self.elle_d = Dugme(kutu(1), "Sen de oyna")
         self.kaydet_d = Dugme(kutu(2), "Kaydet")
@@ -96,7 +123,7 @@ class Uygulama:
         self.mod = yeni
         self.bekliyor = (yeni == "elle")
         self.yeni_oyun()
-        if yeni == "egit" and self.beyin.durum_sayisi() == 0:
+        if yeni == "egit" and self.beyin.bos_mu():
             self.eps_k.deger = 1.0             # boş tabloyla başlıyorsak baştan keşfet
 
     def bilgi(self, yazi):
@@ -146,18 +173,25 @@ class Uygulama:
                 self.tus(olay.key)
             for k in self.kaydiricilar:
                 k.olay(olay)
+            if self.tablo_d.olay(olay):
+                self.beyin_sec("tablo")
+            if self.ag_d.olay(olay):
+                self.beyin_sec("ag")
             if self.egit_d.olay(olay):
                 self.mod_degistir("yz" if self.mod == "egit" else "egit")
             if self.elle_d.olay(olay):
                 self.mod_degistir("yz" if self.mod == "elle" else "elle")
             if self.kaydet_d.olay(olay):
-                kaydet(self.beyin, beyin_yolu())
-                self.bilgi("Beyin kaydedildi (%d durum)" % self.beyin.durum_sayisi())
+                if self.beyin_turu == "ag":
+                    ag_kaydet(self.beyin, beyin_yolu("ag"))
+                else:
+                    kaydet(self.beyin, beyin_yolu("tablo"))
+                self.bilgi("Beyin kaydedildi (%s)" % self.beyin.ozet())
             if self.yukle_d.olay(olay):
-                yol = beyin_yolu()
+                yol = beyin_yolu(self.beyin_turu)
                 if os.path.exists(yol):
-                    self.beyin = yukle(yol)
-                    self.bilgi("Beyin yüklendi (%d durum)" % self.beyin.durum_sayisi())
+                    self.beyinler[self.beyin_turu] = beyin_kur(self.beyin_turu)
+                    self.bilgi("Beyin yüklendi (%s)" % self.beyin.ozet())
                 else:
                     self.bilgi("Kayıtlı beyin dosyası yok")
         return True
@@ -184,23 +218,26 @@ class Uygulama:
         if self.bekliyor:
             return
         self.birikim += gecen / 1000 * self.etkin_hiz()
+        baslangic = pygame.time.get_ticks()
         adet = 0
-        while self.birikim >= 1 and adet < 300:
+        while self.birikim >= 1 and adet < 2000:
             self.birikim -= 1
             self.bir_adim()
             adet += 1
-        if adet >= 300:
-            self.birikim = 0.0
+            if pygame.time.get_ticks() - baslangic > 14:   # kare süresini aşma: ekran donmasın
+                self.birikim = min(self.birikim, 1.0)
+                break
 
     # ---------- çizim ----------
     def secim_bilgisi(self, puanlar):
-        """Panelin altındaki yazı ve vurgulanacak çıkış."""
-        if self.son_eylem is not None:
-            return self.son_eylem, "Seçilen: " + EYLEM_YAZISI[self.son_eylem]
+        """Panelin altındaki yazı ve vurgulanacak çıkış: şu anki durumda en yüksek puanlı hamle.
+        Yapay zeka modunda yılan tam olarak bunu yapar; eğitimde (rastgele deneme olabilir)
+        ve elle oynarken bu yalnızca beynin önerisidir."""
         oneri = en_iyi_index(puanlar)
         if oneri is None:
-            return None, "Tablonun önerisi yok (bu durumu hiç görmedi)"
-        return oneri, "Tablonun önerisi: " + EYLEM_YAZISI[oneri]
+            return None, "Beynin önerisi yok (bu durumu hiç görmedi)"
+        onek = "Seçilen: " if self.mod == "yz" else "Beynin önerisi: "
+        return oneri, onek + EYLEM_YAZISI[oneri]
 
     def ciz(self, simdi):
         ekran, yazi = self.ekran, self.yazi
@@ -213,7 +250,9 @@ class Uygulama:
             ("Son %d oyun ort." % ist.son_n, "%.1f" % ist.son_ortalama()),
         ])
         mod_adi = {"yz": "Yapay zeka", "egit": "Eğitim", "elle": "Sen oynuyorsun"}[self.mod]
-        yazi.yaz(ekran, "Mod: %s" % mod_adi, (90, 66), boy=13, renk=ayarlar.LAVANTA)
+        beyin_adi = "Sinir ağı" if self.beyin_turu == "ag" else "Q tablosu"
+        yazi.yaz(ekran, "Mod: %s  ·  Beyin: %s" % (mod_adi, beyin_adi), (90, 66), boy=13,
+                 renk=ayarlar.LAVANTA)
 
         # Oyun alanı
         alpha = 1.0 if self.bekliyor else min(1.0, self.birikim)
@@ -223,10 +262,15 @@ class Uygulama:
 
         # Canlı beyin
         durum = self.oyun.gorus()
-        puanlar = self.beyin.puan.get(tuple(durum), [0.0, 0.0, 0.0])
+        puanlar = self.beyin.puanlar(durum)
         secilen, secim_notu = self.secim_bilgisi(puanlar)
-        beyin_paneli_ciz(ekran, yazi, durum, puanlar, secilen, secim_notu,
-                         self.beyin.durum_sayisi())
+        beyin_paneli_ciz(ekran, yazi, durum, puanlar, secilen, secim_notu, self.beyin.ozet(),
+                         ag=self.beyin.ag if self.beyin_turu == "ag" else None)
+        self.tablo_d.birincil = (self.beyin_turu == "tablo")
+        self.ag_d.birincil = (self.beyin_turu == "ag")
+        fare = pygame.mouse.get_pos()
+        self.tablo_d.ciz(ekran, yazi, fare)
+        self.ag_d.ciz(ekran, yazi, fare)
 
         # Alt satır: skor grafiği ve ayarlar
         yuk = ayarlar.ALT_YUKSEKLIK
@@ -241,7 +285,6 @@ class Uygulama:
         # Düğmeler
         self.egit_d.metin = "Durdur" if self.mod == "egit" else "Eğit"
         self.elle_d.metin = "Yapay zekaya dön" if self.mod == "elle" else "Sen de oyna"
-        fare = pygame.mouse.get_pos()
         for d in (self.egit_d, self.elle_d, self.kaydet_d, self.yukle_d):
             d.ciz(ekran, yazi, fare)
 
@@ -267,11 +310,15 @@ class Uygulama:
                       else "Yılan oynarken öğrenir: deneyip sonucuna göre tabloyu günceller. "
                            "Tekrar basınca durur.")
         return [
+            (self.tablo_d.rect, "Yılanın beyni bir Q tablosu: her durum için 3 puan yazılı bir defter. "
+                                "Gördüğü durumları ezberler."),
+            (self.ag_d.rect, "Yılanın beyni küçük bir sinir ağı (11, 8, 8, 3 nöron). Ezberlemez, "
+                             "durumlar arasındaki benzerliği öğrenir. Eğitmek için Eğit'e bas."),
             (self.egit_d.rect, egit_metni),
             (self.elle_d.rect, "Yılanı sen yönetirsin (ok tuşları ya da WASD). "
                                "Tekrar basınca yapay zeka devralır."),
-            (self.kaydet_d.rect, "Yılanın öğrendiklerini (Q tablosunu) yilan_beyni.json dosyasına "
-                                 "yazar. Program kapanınca öğrenilenler kaybolmasın diye."),
+            (self.kaydet_d.rect, "Seçili beyni dosyaya yazar (tablo: yilan_beyni.json, ağ: yilan_agi.json). "
+                                 "Program kapanınca öğrenilenler kaybolmasın diye."),
             (self.yukle_d.rect, "Kayıtlı beyni dosyadan geri yükler. Eğitime kaldığın yerden "
                                 "devam edebilirsin."),
             (self.hiz_k.alan, "Yılan saniyede kaç adım atsın. Eğitimi hızlandırmak için sağa çek. "
@@ -285,8 +332,8 @@ class Uygulama:
             (pygame.Rect(ayarlar.GRAFIK_X, ayarlar.ALT_Y, ayarlar.GRAFIK_GENISLIK, ayarlar.ALT_YUKSEKLIK),
              "Biten oyunların skoru. Eğri yükseliyorsa yılan öğreniyor demektir."),
             (pygame.Rect(ayarlar.PANEL_X, ayarlar.PANEL_Y, ayarlar.PANEL_GENISLIK, ayarlar.PANEL_YUKSEKLIK),
-             "Yılanın beyni. Solda gördüğü 11 bilgi (yananlar 1), sağda her hamlenin Q puanı. "
-             "En yüksek puanlı hamle seçilir."),
+             "Yılanın beyni. Solda gördüğü 11 bilgi (yananlar 1), sağda her hamlenin puanı. "
+             "En yüksek puanlı hamle seçilir. Ağ görünümünde ortadaki nöronlar o an ne kadar etkin."),
             (pygame.Rect(440, 20, 440, 50),
              "Oyun: kaçıncı oyun. Skor: bu oyunda yenen yem. Rekor: en yüksek skor. "
              "Son 20 oyun ort.: yapay zekanın son 20 oyununun ortalaması."),

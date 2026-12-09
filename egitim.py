@@ -76,3 +76,17 @@ def ortalamalar(skorlar, grup=100):
     """Skorları gruplara böler, her grubun ortalamasını verir (eğriyi düzleştirir)."""
     return [sum(skorlar[i:i + grup]) / len(skorlar[i:i + grup])
             for i in range(0, len(skorlar), grup)]
+
+
+def degerlendir(beyin, oyun_sayisi=100, tohum_baslangic=1000, en_fazla_adim=EN_FAZLA_ADIM):
+    """Beyni rastgele deneme OLMADAN oynatır, öğrenmeden. Ortalama skor döner.
+    Aynı tohumlar kullanıldığı için iki beyin adil karşılaştırılır (aynı yem yerleri)."""
+    toplam = 0
+    for i in range(oyun_sayisi):
+        oyun = Oyun(tohum=tohum_baslangic + i)
+        adim = 0
+        while not oyun.bitti and adim < en_fazla_adim:
+            oyun.hamle(beyin.en_iyi_eylem(oyun.gorus()))
+            adim += 1
+        toplam += oyun.skor
+    return toplam / oyun_sayisi

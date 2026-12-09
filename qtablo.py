@@ -53,3 +53,14 @@ class QTablo:
     def durum_sayisi(self):
         """Şimdiye kadar kaç farklı durum görüldü?"""
         return len(self.puan)
+
+    # ---- ekran ve karşılaştırma için ortak arayüz (sinir ağıyla aynı isimler) ----
+    def puanlar(self, durum):
+        """Durumun puanları; durum görülmemişse tabloya satır AÇMADAN sıfırlar döner."""
+        return list(self.puan.get(tuple(durum), [0.0, 0.0, 0.0]))
+
+    def bos_mu(self):
+        return not self.puan
+
+    def ozet(self):
+        return "Q tablosu: %d durum" % self.durum_sayisi()

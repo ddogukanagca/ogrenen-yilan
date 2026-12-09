@@ -93,10 +93,11 @@ class Kaydirici:
 class Dugme:
     """Tıklanan düğme. birincil=True ise nane renkle dolu (Eğit / Durdur gibi)."""
 
-    def __init__(self, rect, metin, birincil=False):
+    def __init__(self, rect, metin, birincil=False, boy=15, ust=11):
         self.rect = pygame.Rect(rect)
         self.metin = metin
         self.birincil = birincil
+        self.boy, self.ust = boy, ust      # yazı boyu ve düğmenin üstünden uzaklığı
         self.basili = False
 
     def olay(self, olay):
@@ -120,8 +121,8 @@ class Dugme:
             pygame.draw.rect(ekran, renk, self.rect, border_radius=10)
             pygame.draw.rect(ekran, ayarlar.CIZGI_RENGI, self.rect, width=1, border_radius=10)
             yazi_rengi = ayarlar.YAZI_RENGI
-        yazi.yaz_orta(ekran, self.metin, self.rect.centerx, self.rect.y + 11,
-                      boy=15, kalin=True, renk=yazi_rengi)
+        yazi.yaz_orta(ekran, self.metin, self.rect.centerx, self.rect.y + self.ust,
+                      boy=self.boy, kalin=True, renk=yazi_rengi)
 
 
 # ---------- Üstüne gelince çıkan açıklama balonu ----------

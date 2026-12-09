@@ -72,3 +72,6 @@ IPUCU_Y = 700
 # Canlı beyin renkleri
 GIRIS_YANIK = (0xB5, 0xAC, 0xEA)      # #B5ACEA yanan giriş
 SOLUK_NOKTA = (0x3A, 0x3E, 0x4D)      # sönük giriş ve çıkış
+
+# Sinir ağının kaydedilmiş hali (egit_ag.py üretir)
+AG_DOSYASI = "yilan_agi.json"
